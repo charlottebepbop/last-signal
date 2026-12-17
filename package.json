@@ -7,7 +7,8 @@
     "dev": "vite --host 127.0.0.1 --port 43127",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "playtest": "node --experimental-strip-types tests/playtest.mjs"
   },
   "devDependencies": {
     "typescript": "~7.0.2",

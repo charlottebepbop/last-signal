@@ -4,20 +4,26 @@ A keyboard-only railway dispatcher arcade game for a 240×135 screen. The browse
 
 ## Play
 
-Press **Space** to start, pause or resume. After game over, **Space** starts a new run at Shift 1 and **R** retries the failed shift. Route each engine from left to right to the station with its color and symbol. Gold arrows show where the switches currently lead. The nose of a train commits as it reaches each switch.
+Press **Space** to start, pause or resume. After game over, **Space** starts a new run at Shift 1 and **R** retries the failed shift if you still have a replay. Route each engine from left to right to the station with its color and symbol. Arrows show where the switches currently lead. The nose of a train commits as it reaches each switch.
 
 | Key | Action |
 | --- | --- |
 | Q / A | Top / bottom entry: toggle between straight and crossover |
 | W / S | Top / bottom exit: toggle the destination fork |
-| R | Restart the current shift, just like the Restart shift button. Restores its starting score, hearts, chain, switches, jam and train schedule. |
+| R | Replay the current shift once per run, just like the Restart shift button. Restores starting score, hearts, chain, switches, train schedule and signal events. |
 | H | Open or close the guide, freezing play |
 | M | Toggle sound |
 | F | Toggle fullscreen (or fill the available frame) |
 
-The first shift suggests switches. Later shifts add faster express trains and jammed signals. Tap a jammed switch once to repair it, then again if needed to change its direction. Each wrong delivery or collision costs one heart and breaks your chain. Deliveries earn 100 points times the chain (up to 5×); express trains pay double. A perfect shift adds 500 points and restores one heart, up to three.
+The HUD reads **R READY** until the replay is spent, then **R USED** for the rest of the run. Restart is disabled during the countdown between shifts to protect the points you just earned. Closing the game ends your run.
 
-There is no last shift. Shifts have 12 trains from Shift 7 onward, and speed reaches its maximum at Shift 8. The schedules keep changing. Restart is disabled during the countdown between shifts to protect the points you just earned. Only the current shift is kept in memory; closing the game ends your run.
+Each wrong delivery or collision costs one heart and breaks your chain. Deliveries earn 100 points times the chain (up to 5×); express trains pay double. A perfect shift adds 500 points and restores one heart, up to three.
+
+## Signals
+
+- Shift 1 suggests switches. Shift 2 adds express trains. There is no last shift. Train count tops out at 12 in Shift 7 and speed stops increasing at Shift 8.
+- From Shift 3, a chime, countdown and yellow `!` give 1.4 seconds of warning before a signal jams. Two trains need opposite settings. Wait for the first nose to pass and pre-set the second route before the jam, or spend a tap repairing the red signal and another to flip it. An unrepaired signal unfreezes at the second train's decision deadline.
+- Starting in Shift 9, **SOON** announces a temporary interlock. During **LINKED**, pressing either purple `+` switch flips both. Normal control returns when the pair separates, without undoing your changes. Entrance pairs appear first, exit pairs from Shift 12 and mixed entrance/exit pairs from Shift 13. There are two link windows from Shift 12 and three from Shift 15.
 
 ## Run locally
 
@@ -29,6 +35,12 @@ npm run dev
 ```
 
 Open the address printed by Vite. `npm test` exercises the simulation.
+
+## Reproduce the 20-shift play-test
+
+`npm run playtest -- audit.txt` runs the actual simulation at 60 frames per second with seed 42. The bot considers only engines on screen and the current switches and interlocks. Each decision takes 24 simulation frames (0.4 seconds) before its key lands. It cannot pause or use a replay.
+
+The audit records the clean run and separately skips each keypress once, letting the bot recover. For every lost heart it verifies both traces from identical shift-start snapshots and checks that the input prefix before the skipped key matches. The report lists the loss time, the key to restore, and the full alternative sequence. This demonstrates avoidability for those trials, not every possible random schedule.
 
 ## Standalone HTML
 
