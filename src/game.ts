@@ -14,6 +14,7 @@ type Window = { start: number; end: number }
 type Jam = Window & { key: number }
 type Link = Window & { pair: [number, number] }
 export const notice = 1.4
+export const firstLinkShift = 5
 export type Train = Departure & { x: number; lane?: number; stop?: number }
 export type Effect = { x: number; y: number; text: string; age: number; good: boolean }
 
@@ -90,6 +91,9 @@ function incidents(queue: Departure[], shift: number, speed: number) {
   const jams: Jam[] = []
   const links: Link[] = []
   if (shift < 3) return { jams, links }
+  const stage = shift - firstLinkShift
+  const linkCount = stage < 0 ? 0 : stage < 3 ? 1 : stage < 6 ? 2 : 3
+  const kinds = stage < 3 ? 1 : stage < 4 ? 2 : 3
   for (let i = 0; i + 3 < queue.length; i += 4) {
     const [first, second, local, express] = queue.slice(i, i + 4)
     const block = i / 4
@@ -101,11 +105,10 @@ function incidents(queue: Departure[], shift: number, speed: number) {
       const due = local.at + (cross + 3) / speed
       jams.push({ key: 2 * local.from, start: due - 1.05, end: due })
     }
-    if (shift < 9 || (block === 1 && shift < 12) || (block === 2 && shift < 15)) continue
+    if (block >= linkCount) continue
     // Separate the two decisions on a linked pair. Never couple both express
     // exits at their nearly simultaneous deadlines, or link a frozen signal.
-    const kinds = shift < 12 ? 1 : shift < 13 ? 2 : 3
-    const kind = (shift - 9 + block) % kinds
+    const kind = (stage + block) % kinds
     if (kind === 0) {
       links.push({ pair: [0, 2], start: first.at + 0.65, end: first.at + 3.6 })
     } else {
@@ -145,6 +148,9 @@ export class Game {
   }
   get active() {
     return !this.paused && !this.help && (this.mode === 'run' || this.mode === 'break')
+  }
+  get canReplay() {
+    return !this.replayUsed && !this.help && (this.mode === 'over' || (this.mode === 'run' && this.paused))
   }
   get warning() {
     const jam = this.jams[this.jamIndex]
@@ -208,13 +214,13 @@ export class Game {
   }
 
   press(key: string) {
-    if (key === 'R' && (this.mode === 'break' || this.replayUsed)) return
-    if (key === 'R' && this.checkpoint) {
+    if (key === 'R') {
+      if (!this.canReplay) return
       this.replayUsed = true
       this.restartShift()
       return
     }
-    if (key === 'R' || (key === ' ' && !this.help && (this.mode === 'title' || this.mode === 'over'))) {
+    if (key === ' ' && !this.help && (this.mode === 'title' || this.mode === 'over')) {
       Object.assign(this, new Game(), { sound: this.sound, random: this.random })
       this.beginShift()
       return

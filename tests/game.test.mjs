@@ -28,8 +28,35 @@ test('help and pause freeze time, including when stacked', () => {
   assert.ok(g.clock > 0)
 })
 
-test('one replay resets the current shift and closes overlays; further presses are ignored', () => {
-  for (const mode of ['run', 'pause', 'help', 'over']) {
+test('R is inert on the title, moving trains, help and the intermission, even with pause behind them', () => {
+  const g = new Game()
+  function blocked() {
+    const before = JSON.stringify(g)
+    assert.equal(g.canReplay, false)
+    g.press('R')
+    assert.equal(JSON.stringify(g), before)
+  }
+  blocked()
+  g.press(' ')
+  advance(g, 1)
+  blocked()
+  g.press('H')
+  blocked()
+  g.press('H')
+  g.press(' ')
+  g.press('H')
+  blocked()
+  g.press('H')
+  g.press(' ')
+  play(g, reactive)
+  assert.equal(g.mode, 'break')
+  blocked()
+  g.press(' ')
+  blocked()
+})
+
+test('one replay is available while paused or at game over; further presses are ignored', () => {
+  for (const mode of ['pause', 'over']) {
     const g = run()
     const cues = []
     g.sound = (cue) => cues.push(cue)
@@ -40,13 +67,16 @@ test('one replay resets the current shift and closes overlays; further presses a
     advance(g, 12)
     assert.equal(g.points, 100)
     if (mode === 'pause') g.press(' ')
-    else if (mode === 'help') g.press('H')
-    else g.mode = mode
+    else advance(g, 21)
+    assert.equal(g.canReplay, true)
     g.press('R')
     assert.deepEqual(g, fresh)
     assert.equal(cues.at(-1), 'start')
     advance(g, 1)
+    g.press(' ')
+    assert.equal(g.canReplay, false)
     g.press('R')
+    assert.equal(g.paused, true)
     assert.ok(g.clock > 0)
   }
 })
@@ -67,6 +97,7 @@ test('later shifts replay the original schedule and starting resources without r
   const initial = structuredClone(g.checkpoint)
   const jams = structuredClone(g.jams)
   advance(g, 5)
+  g.press(' ')
   g.press('R')
   assert.deepEqual(g.jams, jams)
   assert.deepEqual(g.switches, initial.switches)
@@ -201,7 +232,7 @@ test('the warning precedes a real conflicting route; one tap fixes, the next fli
 })
 
 test('links flip both ways, expire and replay identically without restoring the token', () => {
-  const g = reach(9)
+  const g = reach(5)
   const initial = JSON.stringify(g)
   const {
     start,
@@ -221,12 +252,14 @@ test('links flip both ways, expire and replay identically without restoring the 
   assert.equal(g.link, undefined)
   g.press(keys[a])
   assert.equal(g.switches[b], old[b])
+  g.press(' ')
   g.press('R')
   assert.deepEqual(JSON.parse(JSON.stringify(g)), { ...JSON.parse(initial), replayUsed: true })
   play(g, reactive)
   nextShift(g)
-  assert.equal(g.shift, 10)
+  assert.equal(g.shift, 6)
   advance(g, 1)
+  g.press(' ')
   g.press('R')
   assert.ok(g.clock > 0)
 })
@@ -237,7 +270,17 @@ test('one unassisted 400 ms bot clears 20 shifts with no speedup or conflicting 
   for (let shift = 1; shift <= 20; shift++) {
     assert.equal(g.shift, shift)
     assert.equal(g.speed, Math.min(34, 14 + shift * 2.5))
-    assert.equal(g.links.length, shift < 9 ? 0 : shift < 12 ? 1 : shift < 15 ? 2 : 3)
+    assert.equal(g.links.length, shift < 5 ? 0 : shift < 8 ? 1 : shift < 11 ? 2 : 3)
+    if (shift >= 5 && shift < 8) assert.deepEqual(g.links[0].pair, [0, 2])
+    if (shift === 8)
+      assert.deepEqual(
+        g.links.map((link) => link.pair),
+        [
+          [1, 3],
+          [0, 2],
+        ],
+      )
+    if (shift === 9) assert.ok(g.links.some(({ pair: [a, b] }) => a % 2 !== b % 2))
     if (shift < 3) assert.deepEqual(g.jams, [])
     for (const link of g.links) {
       for (const jam of g.jams) {

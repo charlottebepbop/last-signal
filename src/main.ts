@@ -124,9 +124,13 @@ function frame(ms: number) {
   const dt = Math.min(0.1, (ms - previous) / 1000)
   previous = ms
   game.update(dt)
-  const locked = game.mode === 'break' || game.replayUsed
+  const locked = !game.canReplay
   if (restart.disabled !== locked) restart.disabled = locked
-  const replay = game.replayUsed ? 'Replay used' : 'Restart shift'
+  const replay = game.replayUsed
+    ? 'Replay used'
+    : game.active && game.mode === 'run'
+      ? 'Pause to replay'
+      : 'Restart shift'
   if (replayLabel.textContent !== replay) replayLabel.textContent = replay
   if (!game.paused && !game.help) animation += dt
   if (game.points > high) {
@@ -157,7 +161,6 @@ function frame(ms: number) {
 loadArt()
   .then(() => {
     loaded = true
-    restart.disabled = false
     status.hidden = true
     requestAnimationFrame(frame)
   })

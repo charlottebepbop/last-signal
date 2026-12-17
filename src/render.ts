@@ -1,4 +1,17 @@
-import { coach, cross, fork, keys, lines, merge, notice, stops, trackY, type Game, type Train } from './game'
+import {
+  coach,
+  cross,
+  firstLinkShift,
+  fork,
+  keys,
+  lines,
+  merge,
+  notice,
+  stops,
+  trackY,
+  type Game,
+  type Train,
+} from './game'
 import { box, center, ctx, gold, gray, ink, text, white } from './pixels'
 import nightUrl from './assets/night.png'
 import yardUrl from './assets/yard.png'
@@ -200,7 +213,7 @@ function status(g: Game) {
 function hud(g: Game) {
   text(String(g.points).padStart(6, '0'), 6, 3, gold)
   center('SHIFT ' + String(g.shift).padStart(2, '0'), 3)
-  text(g.replayUsed ? 'R USED' : 'R READY', 152, 3, g.replayUsed ? gray : colors[3])
+  text(g.replayUsed ? 'R USED' : '1 RETRY', 152, 3, g.replayUsed ? gray : colors[3])
   for (let i = 0; i < 3; i++) {
     const x = 201 + i * 12,
       c = i < g.lives ? '#ff5753' : '#44324a'
@@ -221,7 +234,7 @@ function panel(y: number, h: number, w = 184) {
 
 function help() {
   panel(0, 135, 240)
-  center('HOW TO PLAY', 9, gold)
+  center('HOW TO PLAY      H TO RETURN', 9, gold)
   center('MATCH TRAIN AND STATION SIGNS', 22)
   for (let i = 0; i < 4; i++) badge(90 + 20 * i, 38, i)
   center('Q / A    CROSS OR GO STRAIGHT', 50)
@@ -230,7 +243,7 @@ function help() {
   center('EACH MISS OR CRASH COSTS A HEART', 84, gray)
   center('PURPLE PAIR FLIPS TOGETHER', 95, violet)
   center('TAP A JAMMED KEY ONCE TO FIX IT', 106, gray)
-  center('R ONE REPLAY PER RUN   H RETURN', 119, gold)
+  center('R ONCE PER RUN: PAUSED OR GAME OVER', 119, gold)
 }
 
 export function draw(g: Game, now: number) {
@@ -249,9 +262,11 @@ export function draw(g: Game, now: number) {
     status(g)
   }
   if (g.paused) {
-    panel(39, 56)
-    center('PAUSED', 50, gold, 2)
-    center('SPACE TO RESUME', 76)
+    panel(34, 66)
+    center('PAUSED', 44, gold, 2)
+    center('SPACE TO RESUME', 69)
+    if (g.mode === 'run')
+      center(g.canReplay ? 'R TO REPLAY SHIFT' : 'REPLAY USED', 83, g.canReplay ? gold : gray)
   } else if (g.mode === 'over') {
     panel(23, 89)
     center('SHIFT OVER', 34, gold, 2)
@@ -263,13 +278,14 @@ export function draw(g: Game, now: number) {
     panel(31, 73)
     center(`SHIFT ${g.shift} CLEAR`, 41, gold)
     center(g.errors ? `${g.errors} INCIDENTS` : 'PERFECT! +500', 55)
+    const linksNext = g.shift + 1 >= firstLinkShift
     const message =
       g.shift === 1
         ? 'HINTS OFF - MATCH THE SIGNS'
-        : g.shift < 8
-          ? 'WATCH FOR JAMMED SIGNALS'
-          : 'PURPLE PAIR FLIPS TOGETHER'
-    center(message, 72, g.shift < 8 ? gray : violet)
+        : linksNext
+          ? 'PURPLE PAIR FLIPS TOGETHER'
+          : 'WATCH FOR JAMMED SIGNALS'
+    center(message, 72, linksNext ? violet : gray)
     center(`NEXT SHIFT IN ${g.countdown}`, 87, gold)
   }
 }
