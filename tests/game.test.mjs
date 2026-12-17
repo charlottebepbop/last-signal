@@ -27,6 +27,25 @@ test('help and pause freeze time, including when stacked', () => {
   assert.ok(g.clock > 0)
 })
 
+test('restart clears a run even during pause, help, shift breaks and game over', () => {
+  const g = run()
+  const cues = []
+  g.sound = (cue) => cues.push(cue)
+  const fresh = run()
+  fresh.sound = g.sound
+  for (const mode of ['run', 'pause', 'help', 'break', 'over']) {
+    g.press('W')
+    advance(g, 12)
+    assert.equal(g.points, 100)
+    if (mode === 'pause') g.press(' ')
+    else if (mode === 'help') g.press('H')
+    else g.mode = mode
+    g.press('R')
+    assert.deepEqual(g, fresh)
+    assert.equal(cues.at(-1), 'start')
+  }
+})
+
 test('the engine commits once at each junction', () => {
   const g = run()
   g.press('W')

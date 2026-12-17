@@ -7,6 +7,8 @@ const best = document.querySelector('output')!
 const audio = document.querySelector('.audio')!
 const status = document.querySelector<HTMLElement>('#status')!
 const action = document.querySelector('#action')!
+const restart = document.querySelector<HTMLButtonElement>('#restart')!
+const canvas = document.querySelector('canvas')!
 const keycaps = Array.from(document.querySelectorAll('kbd'))
 let high = 0
 let silent = false
@@ -68,12 +70,29 @@ document.addEventListener('fullscreenchange', () => {
 function cap(key: string) {
   return keycaps.find((el) => el.textContent?.toUpperCase() === (key === ' ' ? 'SPACE' : key))
 }
+
+function playKey(key: string) {
+  if (!silent && window.AudioContext) {
+    context ??= new AudioContext()
+    if (context.state === 'suspended') void context.resume()
+  }
+  if (key === 'M') game.sound('switch')
+  else game.press(key)
+}
+
+restart.addEventListener('click', () => {
+  canvas.focus({ preventScroll: true })
+  playKey('R')
+})
+
 window.addEventListener('keydown', (event) => {
   if (!loaded || event.altKey || event.ctrlKey || event.metaKey) return
   const key = event.key === 'Escape' ? event.key : event.key.toUpperCase()
-  if (![...keys, ' ', 'Escape', 'H', 'M', 'F'].includes(key)) return
+  if (event.target === restart && key === ' ') return
+  if (![...keys, ' ', 'Escape', 'H', 'M', 'F', 'R'].includes(key)) return
   event.preventDefault()
   if (event.repeat) return
+  if (event.target === restart) canvas.focus({ preventScroll: true })
   cap(key)?.classList.add('down')
   if (key === 'F' || (key === 'Escape' && document.body.classList.contains('expanded'))) {
     fullscreen()
@@ -88,12 +107,7 @@ window.addEventListener('keydown', (event) => {
       /* Session only. */
     }
   }
-  if (!silent && window.AudioContext) {
-    context ??= new AudioContext()
-    if (context.state === 'suspended') void context.resume()
-  }
-  if (key === 'M') game.sound('switch')
-  else game.press(key)
+  playKey(key)
 })
 window.addEventListener('keyup', (e) => cap(e.key.toUpperCase())?.classList.remove('down'))
 window.addEventListener('blur', () => {
@@ -136,6 +150,7 @@ function frame(ms: number) {
 loadArt()
   .then(() => {
     loaded = true
+    restart.disabled = false
     status.hidden = true
     requestAnimationFrame(frame)
   })

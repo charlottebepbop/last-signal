@@ -116,19 +116,18 @@ export class Game {
   }
 
   press(key: string) {
+    if (key === 'R' || (key === ' ' && !this.help && (this.mode === 'title' || this.mode === 'over'))) {
+      Object.assign(this, new Game(), { sound: this.sound, random: this.random })
+      this.beginShift()
+      return
+    }
     if (key === 'H' || (this.help && (key === 'Escape' || key === ' '))) {
       this.help = !this.help
       return
     }
     if (this.help) return
     if (key === ' ' || key === 'Escape') {
-      if (this.mode === 'title' || this.mode === 'over') {
-        if (key !== ' ') return
-        Object.assign(this, new Game(), { sound: this.sound, random: this.random })
-        this.beginShift()
-      } else {
-        this.paused = !this.paused
-      }
+      if (this.mode === 'run' || this.mode === 'break') this.paused = !this.paused
       return
     }
     const index = keys.indexOf(key)

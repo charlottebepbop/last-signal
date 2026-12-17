@@ -10,6 +10,7 @@ Press **Space** to start, pause, resume or retry. Route each engine from left to
 | --- | --- |
 | Q / A | Top / bottom entry: toggle between straight and crossover |
 | W / S | Top / bottom exit: toggle the destination fork |
+| R | Restart from Shift 1 with three hearts and zero points. The Restart button does the same. Your best score and mute setting stay saved. |
 | H | Open or close the guide, freezing play |
 | M | Toggle sound |
 | F | Toggle fullscreen (or fill the available frame) |
