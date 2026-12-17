@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Game, coach, keys } from '../src/game.ts'
+import { Game, coach, keys, notice } from '../src/game.ts'
+import { nextShift, play, reactive, rng } from './dispatch.mjs'
 
 function run() {
   const game = new Game()
@@ -27,13 +28,14 @@ test('help and pause freeze time, including when stacked', () => {
   assert.ok(g.clock > 0)
 })
 
-test('restart restores the first shift during pause, help and game over', () => {
-  const g = run()
-  const cues = []
-  g.sound = (cue) => cues.push(cue)
-  const fresh = run()
-  fresh.sound = g.sound
+test('one replay resets the current shift and closes overlays; further presses are ignored', () => {
   for (const mode of ['run', 'pause', 'help', 'over']) {
+    const g = run()
+    const cues = []
+    g.sound = (cue) => cues.push(cue)
+    const fresh = run()
+    fresh.sound = g.sound
+    fresh.replayUsed = true
     g.press('W')
     advance(g, 12)
     assert.equal(g.points, 100)
@@ -43,6 +45,9 @@ test('restart restores the first shift during pause, help and game over', () => 
     g.press('R')
     assert.deepEqual(g, fresh)
     assert.equal(cues.at(-1), 'start')
+    advance(g, 1)
+    g.press('R')
+    assert.ok(g.clock > 0)
   }
 })
 
@@ -56,18 +61,20 @@ test('later shifts replay the original schedule and starting resources without r
     advance(g, 0.25)
   }
   assert.equal(g.shift, 3)
-  assert.ok(g.points > 0 && g.broken >= 0)
+  assert.ok(g.points > 0 && g.jams.length === 1)
+  assert.equal(g.broken, -1)
   g.random = () => assert.fail('restart should not generate new departures or jams')
+  const initial = structuredClone(g.checkpoint)
+  const jams = structuredClone(g.jams)
+  advance(g, 5)
   g.press('R')
-  const initial = JSON.stringify(g)
-  for (let i = 0; i < 2; i++) {
-    g.press(keys[g.broken])
-    g.press('Q')
-    advance(g, 13)
-    assert.notEqual(g.clock, 0)
-    g.press('R')
-    assert.equal(JSON.stringify(g), initial)
-  }
+  assert.deepEqual(g.jams, jams)
+  assert.deepEqual(g.switches, initial.switches)
+  assert.deepEqual(g.queue, initial.queue.slice(1))
+  assert.equal(g.points, initial.points)
+  play(g, reactive)
+  assert.equal(g.mode, 'break')
+  assert.equal(g.replayUsed, true)
 })
 
 test('a replay after game over restores the hearts brought into Shift 2, Space starts a new run', () => {
@@ -94,6 +101,7 @@ test('a replay after game over restores the hearts brought into Shift 2, Space s
     assert.equal(g.shift, key === 'R' ? 2 : 1)
     assert.equal(g.lives, key === 'R' ? hearts : 3)
     assert.equal(g.points, key === 'R' ? score : 0)
+    assert.equal(g.replayUsed, key === 'R')
   }
 })
 
@@ -151,15 +159,95 @@ test('missing three trains ends a run and retry resets it', () => {
   assert.equal(g.mode, 'run')
 })
 
-test('higher-speed schedules stay routable even with express trains and jams', () => {
+function reach(shift, seed = 45) {
   const g = run()
-  let seed = 45
-  g.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  for (let i = 0; i < 4000 && g.shift < 15; i++) {
-    const key = g.broken === -1 ? coach(g)?.key : keys[g.broken]
-    if (key) g.press(key)
-    advance(g, 0.25)
-    assert.equal(g.lives, 3, `shift ${g.shift}, ${g.clock} seconds`)
+  g.random = rng(seed)
+  while (g.shift < shift) {
+    play(g, reactive)
+    assert.equal(g.errors, 0)
+    nextShift(g)
   }
-  assert.equal(g.shift, 15)
+  return g
+}
+
+test('the warning precedes a real conflicting route; one tap fixes, the next flips', () => {
+  const g = reach(3)
+  const { key, start } = g.jams[0]
+  const [before, local] = g.queue.slice(4, 6)
+  assert.equal(before.from, key / 2)
+  assert.equal(local.from, key / 2)
+  assert.notEqual(before.target >> 1, local.target >> 1)
+  for (let i = 0; i < 100 && g.clock < start - notice; i++) {
+    const key = reactive(g)
+    advance(g, 0.4)
+    if (key) g.press(key)
+  }
+  assert.equal(g.warning.key, key)
+  assert.equal(g.broken, -1)
+  g.press(' ')
+  advance(g, 2)
+  assert.equal(g.warning.key, key)
+  g.press(' ')
+  advance(g, start - g.clock)
+  assert.equal(g.warning, undefined)
+  assert.equal(g.broken, key)
+  const old = g.switches[key]
+  g.press(keys[key])
+  assert.equal(g.broken, -1)
+  advance(g, 0.4)
+  assert.equal(g.switches[key], old)
+  g.press(keys[key])
+  assert.equal(g.switches[key], !old)
+})
+
+test('links flip both ways, expire and replay identically without restoring the token', () => {
+  const g = reach(9)
+  const initial = JSON.stringify(g)
+  const {
+    start,
+    end,
+    pair: [a, b],
+  } = g.links[0]
+  assert.ok(g.upcomingLink)
+  assert.equal(g.link, undefined)
+  advance(g, start + 0.1)
+  const old = [...g.switches]
+  g.press(keys[a])
+  assert.equal(g.switches[a], !old[a])
+  assert.equal(g.switches[b], !old[b])
+  g.press(keys[b])
+  assert.deepEqual(g.switches, old)
+  advance(g, end - start)
+  assert.equal(g.link, undefined)
+  g.press(keys[a])
+  assert.equal(g.switches[b], old[b])
+  g.press('R')
+  assert.deepEqual(JSON.parse(JSON.stringify(g)), { ...JSON.parse(initial), replayUsed: true })
+  play(g, reactive)
+  nextShift(g)
+  assert.equal(g.shift, 10)
+  advance(g, 1)
+  g.press('R')
+  assert.ok(g.clock > 0)
+})
+
+test('one unassisted 400 ms bot clears 20 shifts with no speedup or conflicting incidents', () => {
+  const g = run()
+  g.random = rng(42)
+  for (let shift = 1; shift <= 20; shift++) {
+    assert.equal(g.shift, shift)
+    assert.equal(g.speed, Math.min(34, 14 + shift * 2.5))
+    assert.equal(g.links.length, shift < 9 ? 0 : shift < 12 ? 1 : shift < 15 ? 2 : 3)
+    if (shift < 3) assert.deepEqual(g.jams, [])
+    for (const link of g.links) {
+      for (const jam of g.jams) {
+        assert.ok(!link.pair.includes(jam.key) || jam.end <= link.start || link.end <= jam.start)
+      }
+    }
+    assert.deepEqual(play(g, reactive).losses, [])
+    assert.equal(g.mode, 'break')
+    assert.equal(g.replayUsed, false)
+    if (shift !== 20) nextShift(g)
+  }
+  assert.equal(g.delivered, 219)
 })

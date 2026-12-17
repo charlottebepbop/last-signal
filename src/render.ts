@@ -1,4 +1,4 @@
-import { coach, cross, fork, keys, lines, merge, stops, trackY, type Game, type Train } from './game'
+import { coach, cross, fork, keys, lines, merge, notice, stops, trackY, type Game, type Train } from './game'
 import { box, center, ctx, gold, gray, ink, text, white } from './pixels'
 import nightUrl from './assets/night.png'
 import yardUrl from './assets/yard.png'
@@ -13,6 +13,7 @@ export async function loadArt() {
 
 const colors = ['#ff6054', '#54c3ff', '#ffbd32', '#52edac']
 const names = ['RED', 'BLUE', 'GOLD', 'GREEN']
+const violet = '#d99aff'
 const symbols = [
   [14, 31, 31, 31, 14],
   [31, 31, 31, 31, 31],
@@ -104,7 +105,9 @@ function tracks(g: Game) {
     const slope = (to - y) / (i % 2 ? 32 : merge - cross)
     const cy = lane ? y + 13 : y - 18
     const jammed = i === g.broken
-    const light = jammed ? colors[0] : gold
+    const warning = g.warning
+    const linked = g.link?.pair.includes(i)
+    const light = jammed ? colors[0] : linked ? violet : gold
     box(x, Math.min(y, cy), 1, Math.abs(y - cy), ink)
     box(x - 3, y - 3, 7, 7, ink)
     for (let j = 0; j <= 17; j++) {
@@ -122,9 +125,17 @@ function tracks(g: Game) {
     box(x - 7, cy - 7, 15, 14, light)
     box(x - 6, cy - 6, 13, 12, '#1a1933')
     text(keys[i], x - 2, cy - 4, white)
-    if (jammed) {
-      box(x + 6, cy - 10, 7, 10, colors[0])
+    if (linked) {
+      box(x - 13, cy - 5, 7, 9, ink)
+      text('+', x - 12, cy - 4, violet)
+    }
+    if (jammed || warning?.key === i) {
+      box(x + 6, cy - 10, 7, 10, jammed ? colors[0] : gold)
       text('!', x + 7, cy - 9, ink)
+      if (warning) {
+        box(x - 7, cy + 4, 15, 2, ink)
+        box(x - 7, cy + 4, Math.ceil((15 * (warning.start - g.clock)) / notice), 2, colors[0])
+      }
     }
   }
 }
@@ -157,9 +168,18 @@ function train(t: Train, now: number) {
 }
 
 function status(g: Game) {
-  if (g.broken !== -1) {
-    center(`SIGNAL JAMMED! TAP ${keys[g.broken]} TO FIX`, 125, colors[0])
-    return
+  const link = g.link ?? g.upcomingLink
+  if (link) {
+    const label = link.pair.map((i) => keys[i]).join('+')
+    text(`${g.link ? 'LINKED' : 'SOON'} ${label}`, 6, 125, g.link ? violet : gray)
+  }
+  const warning = g.warning
+  const jamActive = g.broken !== -1 || !!warning
+  if (jamActive) {
+    const alert = warning
+      ? `${keys[warning.key]} JAM IN ${(Math.ceil(10 * (warning.start - g.clock)) / 10).toFixed(1)}S`
+      : `JAM! TAP ${keys[g.broken]}`
+    center(alert, 125, warning ? gold : colors[0], 1, 112)
   }
   if (g.shift === 1) {
     const hint = coach(g)
@@ -168,10 +188,11 @@ function status(g: Game) {
       return
     }
   }
-  text(`CHAIN X${Math.min(5, g.combo || 1)}`, 6, 125, g.combo > 1 ? gold : gray)
+  if (!link) text(`CHAIN X${Math.min(5, g.combo || 1)}`, 6, 125, g.combo > 1 ? gold : gray)
   const next = g.queue[0]
   if (next) {
-    const label = `${next.express ? 'EXPRESS' : 'NEXT'} ${next.from ? 'LOW' : 'TOP'}: ${names[next.target]}`
+    const prefix = jamActive ? (next.express ? '! ' : '') : next.express ? 'EXPRESS ' : 'NEXT '
+    const label = `${prefix}${next.from ? 'LOW' : 'TOP'}: ${names[next.target]}`
     text(label, 234 - 6 * label.length, 125, colors[next.target])
   } else text('LAST TRAIN', 174, 125, gold)
 }
@@ -179,6 +200,7 @@ function status(g: Game) {
 function hud(g: Game) {
   text(String(g.points).padStart(6, '0'), 6, 3, gold)
   center('SHIFT ' + String(g.shift).padStart(2, '0'), 3)
+  text(g.replayUsed ? 'R USED' : 'R READY', 152, 3, g.replayUsed ? gray : colors[3])
   for (let i = 0; i < 3; i++) {
     const x = 201 + i * 12,
       c = i < g.lives ? '#ff5753' : '#44324a'
@@ -198,19 +220,21 @@ function panel(y: number, h: number, w = 184) {
 }
 
 function help() {
-  panel(4, 127, 226)
-  center('HOW TO PLAY', 13, gold)
-  center('MATCH TRAIN AND STATION SIGNS', 27)
-  for (let i = 0; i < 4; i++) badge(90 + 20 * i, 43, i)
-  center('Q / A    CROSS OR GO STRAIGHT', 57)
-  center('W / S    PICK UPPER OR LOWER ', 68)
-  center('SWITCH BEFORE THE ENGINE PASSES', 81, gray)
-  center('EACH MISS OR CRASH COSTS A HEART', 92, gray)
-  center('TAP A JAMMED KEY ONCE TO FIX IT', 103, gray)
-  center('R RESTART SHIFT   H RETURN', 116, gold)
+  panel(0, 135, 240)
+  center('HOW TO PLAY', 9, gold)
+  center('MATCH TRAIN AND STATION SIGNS', 22)
+  for (let i = 0; i < 4; i++) badge(90 + 20 * i, 38, i)
+  center('Q / A    CROSS OR GO STRAIGHT', 50)
+  center('W / S    PICK UPPER OR LOWER ', 61)
+  center('SWITCH BEFORE THE ENGINE PASSES', 73, gray)
+  center('EACH MISS OR CRASH COSTS A HEART', 84, gray)
+  center('PURPLE PAIR FLIPS TOGETHER', 95, violet)
+  center('TAP A JAMMED KEY ONCE TO FIX IT', 106, gray)
+  center('R ONE REPLAY PER RUN   H RETURN', 119, gold)
 }
 
 export function draw(g: Game, now: number) {
+  if (g.help) return help()
   if (g.mode === 'title') title(now)
   else {
     ctx.drawImage(yard, 0, 0)
@@ -224,8 +248,7 @@ export function draw(g: Game, now: number) {
     }
     status(g)
   }
-  if (g.help) help()
-  else if (g.paused) {
+  if (g.paused) {
     panel(39, 56)
     center('PAUSED', 50, gold, 2)
     center('SPACE TO RESUME', 76)
@@ -234,13 +257,19 @@ export function draw(g: Game, now: number) {
     center('SHIFT OVER', 34, gold, 2)
     center(`${g.delivered} DELIVERED`, 58)
     center(`SCORE ${g.points}`, 71)
-    center(`R TO REPLAY SHIFT ${g.shift}`, 86, gold)
+    center(g.replayUsed ? 'REPLAY USED' : `R TO REPLAY SHIFT ${g.shift}`, 86, gold)
     center('SPACE FOR NEW RUN', 98, white)
   } else if (g.mode === 'break') {
     panel(31, 73)
     center(`SHIFT ${g.shift} CLEAR`, 41, gold)
     center(g.errors ? `${g.errors} INCIDENTS` : 'PERFECT! +500', 55)
-    center(g.shift === 1 ? 'HINTS OFF - MATCH THE SIGNS' : 'WATCH FOR JAMMED SIGNALS', 72, gray)
+    const message =
+      g.shift === 1
+        ? 'HINTS OFF - MATCH THE SIGNS'
+        : g.shift < 8
+          ? 'WATCH FOR JAMMED SIGNALS'
+          : 'PURPLE PAIR FLIPS TOGETHER'
+    center(message, 72, g.shift < 8 ? gray : violet)
     center(`NEXT SHIFT IN ${g.countdown}`, 87, gold)
   }
 }

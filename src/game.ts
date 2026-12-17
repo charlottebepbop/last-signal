@@ -7,8 +7,13 @@ export const cross = 55,
   platform = 213
 
 export type Mode = 'title' | 'run' | 'break' | 'over'
-export type Sound = 'switch' | 'correct' | 'wrong' | 'crash' | 'express' | 'clear' | 'start' | 'repair'
+export type Sound =
+  'switch' | 'correct' | 'wrong' | 'crash' | 'express' | 'clear' | 'start' | 'repair' | 'warning' | 'link'
 type Departure = { from: number; target: number; express: boolean; at: number }
+type Window = { start: number; end: number }
+type Jam = Window & { key: number }
+type Link = Window & { pair: [number, number] }
+export const notice = 1.4
 export type Train = Departure & { x: number; lane?: number; stop?: number }
 export type Effect = { x: number; y: number; text: string; age: number; good: boolean }
 
@@ -79,6 +84,38 @@ function timetable(shift: number, speed: number, random: () => number) {
   return list
 }
 
+// Every group ends with a local and an express on opposite tracks. Schedule
+// incidents against their actual arrival times, not a random wall-clock timer.
+function incidents(queue: Departure[], shift: number, speed: number) {
+  const jams: Jam[] = []
+  const links: Link[] = []
+  if (shift < 3) return { jams, links }
+  for (let i = 0; i + 3 < queue.length; i += 4) {
+    const [first, second, local, express] = queue.slice(i, i + 4)
+    const block = i / 4
+    if (block === 1 || (block === 0 && shift >= 6) || (block === 2 && shift >= 15)) {
+      // The preceding train must cross; the local needs the same points straight.
+      // Pre-set after the first nose passes, or spend two presses fixing and flipping.
+      second.from = local.from
+      second.target = 2 * (1 - local.from) + (second.target % 2)
+      const due = local.at + (cross + 3) / speed
+      jams.push({ key: 2 * local.from, start: due - 1.05, end: due })
+    }
+    if (shift < 9 || (block === 1 && shift < 12) || (block === 2 && shift < 15)) continue
+    // Separate the two decisions on a linked pair. Never couple both express
+    // exits at their nearly simultaneous deadlines, or link a frozen signal.
+    const kinds = shift < 12 ? 1 : shift < 13 ? 2 : 3
+    const kind = (shift - 9 + block) % kinds
+    if (kind === 0) {
+      links.push({ pair: [0, 2], start: first.at + 0.65, end: first.at + 3.6 })
+    } else {
+      const pair: Link['pair'] = kind === 1 ? [1, 3] : [express.from * 2, (first.target >> 1) * 2 + 1]
+      links.push({ pair, start: first.at + 3.6, end: first.at + 6.45 })
+    }
+  }
+  return { jams, links }
+}
+
 export class Game {
   mode: Mode = 'title'
   paused = false
@@ -92,10 +129,14 @@ export class Game {
   clock = 0
   switches = [false, false, false, true]
   broken = -1
+  replayUsed = false
+  jams: Jam[] = []
+  links: Link[] = []
+  private jamIndex = 0
   trains: Train[] = []
   effects: Effect[] = []
   queue: Departure[] = []
-  private checkpoint?: Pick<Game, 'points' | 'lives' | 'combo' | 'delivered' | 'switches' | 'broken' | 'queue'>
+  private checkpoint?: Pick<Game, 'points' | 'lives' | 'combo' | 'delivered' | 'switches' | 'queue'>
   sound: (cue: Sound) => void = () => {}
   random = Math.random
 
@@ -104,6 +145,32 @@ export class Game {
   }
   get active() {
     return !this.paused && !this.help && (this.mode === 'run' || this.mode === 'break')
+  }
+  get warning() {
+    const jam = this.jams[this.jamIndex]
+    return jam && this.clock >= jam.start - notice && this.clock < jam.start ? jam : undefined
+  }
+  get link() {
+    return this.links.find((event) => this.clock >= event.start && this.clock < event.end)
+  }
+  get upcomingLink() {
+    return this.links.find((event) => this.clock >= event.start - notice && this.clock < event.start)
+  }
+
+  private updateSignals(previous: number) {
+    const jam = this.jams[this.jamIndex]
+    if (jam) {
+      if (previous < jam.start - notice && this.warning) this.sound('warning')
+      if (this.clock >= jam.start) this.broken = jam.key
+      if (this.clock >= jam.end) this.clearJam()
+    }
+    const link = this.link
+    if (link && previous < link.start) this.sound('link')
+  }
+
+  private clearJam() {
+    this.broken = -1
+    this.jamIndex++
   }
 
   private beginShift() {
@@ -115,8 +182,10 @@ export class Game {
       delivered: this.delivered,
       switches: this.switches,
       queue: timetable(this.shift, this.speed, this.random),
-      broken: this.shift >= 3 ? Math.floor(this.random() * 4) : -1,
     }
+    const events = incidents(this.checkpoint.queue, this.shift, this.speed)
+    this.jams = events.jams
+    this.links = events.links
     this.restartShift()
   }
 
@@ -125,6 +194,8 @@ export class Game {
     Object.assign(this, start)
     this.switches = [...start.switches]
     this.queue = [...start.queue]
+    this.jamIndex = 0
+    this.broken = -1
     this.trains = []
     this.effects = []
     this.paused = false
@@ -137,8 +208,9 @@ export class Game {
   }
 
   press(key: string) {
-    if (key === 'R' && this.mode === 'break') return
+    if (key === 'R' && (this.mode === 'break' || this.replayUsed)) return
     if (key === 'R' && this.checkpoint) {
+      this.replayUsed = true
       this.restartShift()
       return
     }
@@ -159,10 +231,12 @@ export class Game {
     const index = keys.indexOf(key)
     if (index === -1 || !this.active || this.mode !== 'run') return
     if (this.broken === index) {
-      this.broken = -1
+      this.clearJam()
       this.sound('repair')
     } else {
-      this.switches[index] = !this.switches[index]
+      const pair = this.link?.pair
+      const affected = pair?.includes(index) ? pair : [index]
+      for (const signal of affected) this.switches[signal] = !this.switches[signal]
       this.sound('switch')
     }
   }
@@ -196,6 +270,7 @@ export class Game {
 
   update(dt: number) {
     if (!this.active) return
+    const previous = this.clock
     this.clock += dt
     this.effects = this.effects.filter((e) => (e.age += dt) < 1.15)
     if (this.mode === 'break') {
@@ -205,6 +280,7 @@ export class Game {
       }
       return
     }
+    this.updateSignals(previous)
     while (this.queue.length && this.clock >= this.queue[0].at) {
       const departure = this.queue.shift()!
       this.trains.push({ ...departure, x: this.shift === 1 && departure.at === 0 ? 22 : -3 })

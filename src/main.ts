@@ -8,6 +8,7 @@ const audio = document.querySelector('.audio')!
 const status = document.querySelector<HTMLElement>('#status')!
 const action = document.querySelector('#action')!
 const restart = document.querySelector<HTMLButtonElement>('#restart')!
+const replayLabel = document.querySelector('#replay-label')!
 const canvas = document.querySelector('canvas')!
 const keycaps = Array.from(document.querySelectorAll('kbd'))
 let high = 0
@@ -38,6 +39,8 @@ const notes: Record<Sound, number[]> = {
   clear: [523, 659, 784, 1046, 1319],
   start: [392, 523, 659, 784],
   repair: [523, 784],
+  warning: [784, 523, 784],
+  link: [494, 740],
 }
 game.sound = (cue) => {
   if (!context || silent) return
@@ -121,8 +124,10 @@ function frame(ms: number) {
   const dt = Math.min(0.1, (ms - previous) / 1000)
   previous = ms
   game.update(dt)
-  const betweenShifts = game.mode === 'break'
-  if (restart.disabled !== betweenShifts) restart.disabled = betweenShifts
+  const locked = game.mode === 'break' || game.replayUsed
+  if (restart.disabled !== locked) restart.disabled = locked
+  const replay = game.replayUsed ? 'Replay used' : 'Restart shift'
+  if (replayLabel.textContent !== replay) replayLabel.textContent = replay
   if (!game.paused && !game.help) animation += dt
   if (game.points > high) {
     high = game.points
