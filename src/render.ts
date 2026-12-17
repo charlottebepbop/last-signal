@@ -1,11 +1,13 @@
 import { coach, cross, fork, keys, lines, merge, stops, trackY, type Game, type Train } from './game'
 import { box, center, ctx, gold, gray, ink, text, white } from './pixels'
+import nightUrl from './assets/night.png'
+import yardUrl from './assets/yard.png'
 
 const night = new Image(),
   yard = new Image()
 export async function loadArt() {
-  night.src = '/night.png'
-  yard.src = '/yard.png'
+  night.src = nightUrl
+  yard.src = yardUrl
   await Promise.all([night.decode(), yard.decode()])
 }
 

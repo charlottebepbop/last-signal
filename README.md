@@ -25,6 +25,10 @@ npm ci
 npm run dev
 ```
 
-Open the address printed by Vite. `npm test` exercises the simulation, and `npm run build` type-checks and bundles the static game into `dist/`.
+Open the address printed by Vite. `npm test` exercises the simulation.
 
-`src/game.ts` is the browser-independent simulation. `src/render.ts` and `src/pixels.ts` draw the game, using the original pixel backgrounds in `public/`. `src/main.ts` handles browser input, sound and timing. No device firmware or flashing steps are included.
+## Standalone HTML
+
+`npm run build` type-checks the game and creates a single `dist/index.html` with embedded graphics, fonts, styles and code. You can rename it `Last-Signal.html` and double-click it to play offline. Only the HTML file is needed to play; no server or Node.js installation is required.
+
+`src/game.ts` is the browser-independent simulation. `src/render.ts` and `src/pixels.ts` draw the game, using the original pixel backgrounds in `src/assets/`. `src/main.ts` handles browser input, sound and timing. No device firmware or flashing steps are included.
