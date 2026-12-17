@@ -70,6 +70,25 @@ for (let shift = 1; shift <= 20; shift++) {
   if (shift < 20) nextShift(game)
 }
 
+// Check the new pattern timings across multiple full runs, without resetting
+// switches between shifts or relying on perfect-shift heart restoration.
+let delivered = 0
+for (let sample = 1; sample <= 100; sample++) {
+  const run = new Game()
+  run.random = rng(sample)
+  run.press(' ')
+  for (let shift = 1; shift <= 20; shift++) {
+    assert.equal(run.shift, shift)
+    const expected = run.delivered + run.trains.length + run.queue.length
+    assert.deepEqual(play(run, reactive).losses, [], `Seed ${sample}, shift ${shift}`)
+    assert.equal(run.mode, 'break')
+    assert.equal(run.delivered, expected)
+    assert.equal(run.replayUsed, false)
+    if (shift < 20) nextShift(run)
+  }
+  delivered += run.delivered
+}
+
 const crashes = cases.filter((c) => c.loss.kind === 'CRASH!').length
 const report = [
   'LAST SIGNAL   /   20-SHIFT INPUT AUDIT',
@@ -81,6 +100,9 @@ const report = [
   '',
   'The bot reads visible engines and current switch/link states, not the queue.',
   'It acts on the earliest wrong route. No simultaneous presses or lookahead.',
+  '',
+  'SCHEDULE SWEEP   /   seeds 1 through 100, same input delay',
+  `Shifts 1-20 cleared in all 100 runs  |  ${delivered} deliveries  |  0 losses or replays`,
   '',
   `STRESS TEST   /   ${presses} separate single-omission trials`,
   `Lost hearts: ${cases.length} (${crashes} crashes, ${cases.length - crashes} misses). All ${cases.length} avoidable.`,
