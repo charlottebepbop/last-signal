@@ -1,0 +1,30 @@
+# Last Signal
+
+A keyboard-only railway dispatcher arcade game for a 240×135 screen. The browser prototype uses a native 240×135 canvas, enlarged with nearest-neighbor scaling. The game and all art and audio run locally, with only the high score and mute preference stored in this browser.
+
+## Play
+
+Press **Space** to start, pause, resume or retry. Route each engine from left to right to the station with its color and symbol. Gold arrows show where the switches currently lead. The nose of a train commits as it reaches each switch.
+
+| Key | Action |
+| --- | --- |
+| Q / A | Top / bottom entry: toggle between straight and crossover |
+| W / S | Top / bottom exit: toggle the destination fork |
+| H | Open or close the guide, freezing play |
+| M | Toggle sound |
+| F | Toggle fullscreen (or fill the available frame) |
+
+The first shift suggests switches. Later shifts add faster express trains and jammed signals. Tap a jammed switch once to repair it, then again if needed to change its direction. Each wrong delivery or collision costs one heart and breaks your chain. Deliveries earn 100 points times the chain (up to 5×); express trains pay double. A perfect shift adds 500 points and restores one heart, up to three.
+
+## Run locally
+
+Use Node.js 22.24+ or 24+ with npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the address printed by Vite. `npm test` exercises the simulation, and `npm run build` type-checks and bundles the static game into `dist/`.
+
+`src/game.ts` is the browser-independent simulation. `src/render.ts` and `src/pixels.ts` draw the game, using the original pixel backgrounds in `public/`. `src/main.ts` handles browser input, sound and timing. No device firmware or flashing steps are included.

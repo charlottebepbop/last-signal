@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/engine.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0c0d16" />
+    <title>Last Signal — Railway Arcade</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1><img src="/engine.svg" width="42" height="30" alt="" />Last Signal</h1>
+        <div class="best">
+          <svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true">
+            <path
+              fill="#ff9c35"
+              d="M1 3H15V7H14V8H13V9H3V8H2V7H1ZM2 4V6H3V7H13V6H14V4Z"
+              fill-rule="evenodd"
+            />
+            <path fill="#ffb434" d="M4 2H12V8H11V9H10V10H9V12H11V14H5V12H7V10H6V9H5V8H4Z" />
+            <path fill="#ffdb62" d="M3 1H13V3H3ZM4 3H10V8H9V9H6V8H5V7H4ZM5 12H10V13H5Z" />
+            <path fill="#fff3a1" d="M5 3H6V6H5Z" />
+            <path fill="#cc5930" d="M4 14H12V15H4Z" />
+          </svg>
+          Best <output id="best">000000</output>
+        </div>
+        <div class="audio" aria-live="polite">
+          <svg viewBox="0 0 20 16" width="22" height="18" aria-hidden="true">
+            <path fill="currentColor" d="M1 5H5V3H7V1H9V15H7V13H5V11H1Z" />
+            <path
+              class="waves"
+              fill="currentColor"
+              d="M11 5H13V6H14V10H13V11H11V10H12V6H11ZM14 2H16V3H17V5H18V11H17V13H16V14H14V12H15V11H16V5H15V4H14Z"
+            />
+            <path class="muted" stroke="currentColor" stroke-width="2" d="M12 5L18 11M18 5L12 11" />
+          </svg>
+          <kbd>M</kbd><span class="sr" id="sound">Mute sound</span>
+        </div>
+      </header>
+      <div class="case">
+        <canvas
+          id="game"
+          width="240"
+          height="135"
+          aria-label="Last Signal. Press Space to start, H for instructions. Keyboard only."
+        ></canvas>
+        <p id="status" role="status">Loading the rail yard…</p>
+      </div>
+      <footer aria-label="Keyboard shortcuts">
+        <div><kbd>Q</kbd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd> Switch tracks</div>
+        <div><kbd>Space</kbd> <span id="action">Start / Pause</span></div>
+        <div><kbd>H</kbd> How to play</div>
+        <div><kbd>F</kbd> Fullscreen</div>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
