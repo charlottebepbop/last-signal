@@ -27,13 +27,13 @@ test('help and pause freeze time, including when stacked', () => {
   assert.ok(g.clock > 0)
 })
 
-test('restart clears a run even during pause, help, shift breaks and game over', () => {
+test('restart restores the first shift during pause, help and game over', () => {
   const g = run()
   const cues = []
   g.sound = (cue) => cues.push(cue)
   const fresh = run()
   fresh.sound = g.sound
-  for (const mode of ['run', 'pause', 'help', 'break', 'over']) {
+  for (const mode of ['run', 'pause', 'help', 'over']) {
     g.press('W')
     advance(g, 12)
     assert.equal(g.points, 100)
@@ -43,6 +43,57 @@ test('restart clears a run even during pause, help, shift breaks and game over',
     g.press('R')
     assert.deepEqual(g, fresh)
     assert.equal(cues.at(-1), 'start')
+  }
+})
+
+test('later shifts replay the original schedule and starting resources without rerolling', () => {
+  const g = run()
+  let seed = 56
+  g.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (let i = 0; i < 500 && g.shift < 3; i++) {
+    const hint = coach(g)
+    if (hint) g.press(hint.key)
+    advance(g, 0.25)
+  }
+  assert.equal(g.shift, 3)
+  assert.ok(g.points > 0 && g.broken >= 0)
+  g.random = () => assert.fail('restart should not generate new departures or jams')
+  g.press('R')
+  const initial = JSON.stringify(g)
+  for (let i = 0; i < 2; i++) {
+    g.press(keys[g.broken])
+    g.press('Q')
+    advance(g, 13)
+    assert.notEqual(g.clock, 0)
+    g.press('R')
+    assert.equal(JSON.stringify(g), initial)
+  }
+})
+
+test('a replay after game over restores the hearts brought into Shift 2, Space starts a new run', () => {
+  const g = run()
+  // Miss the opening train, then follow the hints to clear the shift.
+  advance(g, 10)
+  while (g.mode === 'run' && g.clock < 40) {
+    const hint = coach(g)
+    if (hint) g.press(hint.key)
+    advance(g, 0.25)
+  }
+  assert.equal(g.mode, 'break')
+  const score = g.points
+  const hearts = g.lives
+  assert.ok(hearts < 3)
+  g.random = () => 0
+  advance(g, 3)
+  assert.equal(g.shift, 2)
+  for (const key of ['R', ' ']) {
+    if (!g.switches[0]) g.press('Q')
+    advance(g, 32)
+    assert.equal(g.mode, 'over')
+    g.press(key)
+    assert.equal(g.shift, key === 'R' ? 2 : 1)
+    assert.equal(g.lives, key === 'R' ? hearts : 3)
+    assert.equal(g.points, key === 'R' ? score : 0)
   }
 })
 
@@ -66,6 +117,8 @@ test('the opening hints work with realistic reaction time', () => {
     if (key) g.press(key)
   }
   assert.equal(g.delivered, 6)
+  assert.equal(g.mode, 'break')
+  g.press('R')
   assert.equal(g.points, 2500)
   assert.equal(g.mode, 'break')
   const remaining = g.countdown

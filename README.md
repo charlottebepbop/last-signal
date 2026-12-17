@@ -4,18 +4,20 @@ A keyboard-only railway dispatcher arcade game for a 240×135 screen. The browse
 
 ## Play
 
-Press **Space** to start, pause, resume or retry. Route each engine from left to right to the station with its color and symbol. Gold arrows show where the switches currently lead. The nose of a train commits as it reaches each switch.
+Press **Space** to start, pause or resume. After game over, **Space** starts a new run at Shift 1 and **R** retries the failed shift. Route each engine from left to right to the station with its color and symbol. Gold arrows show where the switches currently lead. The nose of a train commits as it reaches each switch.
 
 | Key | Action |
 | --- | --- |
 | Q / A | Top / bottom entry: toggle between straight and crossover |
 | W / S | Top / bottom exit: toggle the destination fork |
-| R | Restart from Shift 1 with three hearts and zero points. The Restart button does the same. Your best score and mute setting stay saved. |
+| R | Restart the current shift, just like the Restart shift button. Restores its starting score, hearts, chain, switches, jam and train schedule. |
 | H | Open or close the guide, freezing play |
 | M | Toggle sound |
 | F | Toggle fullscreen (or fill the available frame) |
 
 The first shift suggests switches. Later shifts add faster express trains and jammed signals. Tap a jammed switch once to repair it, then again if needed to change its direction. Each wrong delivery or collision costs one heart and breaks your chain. Deliveries earn 100 points times the chain (up to 5×); express trains pay double. A perfect shift adds 500 points and restores one heart, up to three.
+
+There is no last shift. Shifts have 12 trains from Shift 7 onward, and speed reaches its maximum at Shift 8. The schedules keep changing. Restart is disabled during the countdown between shifts to protect the points you just earned. Only the current shift is kept in memory; closing the game ends your run.
 
 ## Run locally
 

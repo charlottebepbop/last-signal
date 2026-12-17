@@ -121,6 +121,8 @@ function frame(ms: number) {
   const dt = Math.min(0.1, (ms - previous) / 1000)
   previous = ms
   game.update(dt)
+  const betweenShifts = game.mode === 'break'
+  if (restart.disabled !== betweenShifts) restart.disabled = betweenShifts
   if (!game.paused && !game.help) animation += dt
   if (game.points > high) {
     high = game.points
@@ -136,7 +138,7 @@ function frame(ms: number) {
     : game.paused
       ? 'Resume'
       : game.mode === 'over'
-        ? 'Retry'
+        ? 'New run'
         : game.mode === 'break'
           ? 'Pause timer'
           : game.active

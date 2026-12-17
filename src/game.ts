@@ -95,6 +95,7 @@ export class Game {
   trains: Train[] = []
   effects: Effect[] = []
   queue: Departure[] = []
+  private checkpoint?: Pick<Game, 'points' | 'lives' | 'combo' | 'delivered' | 'switches' | 'broken' | 'queue'>
   sound: (cue: Sound) => void = () => {}
   random = Math.random
 
@@ -106,16 +107,41 @@ export class Game {
   }
 
   private beginShift() {
+    // Keep the original schedule intact, including the first departure at time zero.
+    this.checkpoint = {
+      points: this.points,
+      lives: this.lives,
+      combo: this.combo,
+      delivered: this.delivered,
+      switches: this.switches,
+      queue: timetable(this.shift, this.speed, this.random),
+      broken: this.shift >= 3 ? Math.floor(this.random() * 4) : -1,
+    }
+    this.restartShift()
+  }
+
+  private restartShift() {
+    const start = this.checkpoint!
+    Object.assign(this, start)
+    this.switches = [...start.switches]
+    this.queue = [...start.queue]
+    this.trains = []
+    this.effects = []
+    this.paused = false
+    this.help = false
     this.clock = 0
     this.errors = 0
     this.mode = 'run'
-    this.queue = timetable(this.shift, this.speed, this.random)
-    this.broken = this.shift >= 3 ? Math.floor(this.random() * 4) : -1
     this.sound('start')
     this.update(0)
   }
 
   press(key: string) {
+    if (key === 'R' && this.mode === 'break') return
+    if (key === 'R' && this.checkpoint) {
+      this.restartShift()
+      return
+    }
     if (key === 'R' || (key === ' ' && !this.help && (this.mode === 'title' || this.mode === 'over'))) {
       Object.assign(this, new Game(), { sound: this.sound, random: this.random })
       this.beginShift()

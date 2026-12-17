@@ -207,7 +207,7 @@ function help() {
   center('SWITCH BEFORE THE ENGINE PASSES', 81, gray)
   center('EACH MISS OR CRASH COSTS A HEART', 92, gray)
   center('TAP A JAMMED KEY ONCE TO FIX IT', 103, gray)
-  center('H TO RETURN', 116, gold)
+  center('R RESTART SHIFT   H RETURN', 116, gold)
 }
 
 export function draw(g: Game, now: number) {
@@ -234,7 +234,8 @@ export function draw(g: Game, now: number) {
     center('SHIFT OVER', 34, gold, 2)
     center(`${g.delivered} DELIVERED`, 58)
     center(`SCORE ${g.points}`, 71)
-    center('SPACE TO RETRY', 94, gold)
+    center(`R TO REPLAY SHIFT ${g.shift}`, 86, gold)
+    center('SPACE FOR NEW RUN', 98, white)
   } else if (g.mode === 'break') {
     panel(31, 73)
     center(`SHIFT ${g.shift} CLEAR`, 41, gold)
