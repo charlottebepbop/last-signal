@@ -205,7 +205,7 @@ function help() {
   center('Q / A    CROSS OR GO STRAIGHT', 57)
   center('W / S    PICK UPPER OR LOWER ', 68)
   center('SWITCH BEFORE THE ENGINE PASSES', 81, gray)
-  center('MISS OR CRASH = LOSE A HEART', 92, gray)
+  center('EACH MISS OR CRASH COSTS A HEART', 92, gray)
   center('TAP A JAMMED KEY ONCE TO FIX IT', 103, gray)
   center('H TO RETURN', 116, gold)
 }
@@ -236,9 +236,10 @@ export function draw(g: Game, now: number) {
     center(`SCORE ${g.points}`, 71)
     center('SPACE TO RETRY', 94, gold)
   } else if (g.mode === 'break') {
-    panel(36, 61)
-    center(`SHIFT ${g.shift} CLEAR`, 46, gold)
-    center(g.errors ? `${g.errors} INCIDENTS` : 'PERFECT! +500', 62)
-    center(g.shift === 1 ? 'WATCH FOR EXPRESS TRAINS!' : 'TRAFFIC SPEEDS UP', 80, gray)
+    panel(31, 73)
+    center(`SHIFT ${g.shift} CLEAR`, 41, gold)
+    center(g.errors ? `${g.errors} INCIDENTS` : 'PERFECT! +500', 55)
+    center(g.shift === 1 ? 'HINTS OFF - MATCH THE SIGNS' : 'WATCH FOR JAMMED SIGNALS', 72, gray)
+    center(`NEXT SHIFT IN ${g.countdown}`, 87, gold)
   }
 }

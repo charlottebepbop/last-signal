@@ -123,9 +123,11 @@ function frame(ms: number) {
       ? 'Resume'
       : game.mode === 'over'
         ? 'Retry'
-        : game.active
-          ? 'Pause'
-          : 'Start / Pause'
+        : game.mode === 'break'
+          ? 'Pause timer'
+          : game.active
+            ? 'Pause'
+            : 'Start / Pause'
   if (label !== action.textContent) action.textContent = label
   draw(game, animation)
   requestAnimationFrame(frame)

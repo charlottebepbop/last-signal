@@ -49,6 +49,13 @@ test('the opening hints work with realistic reaction time', () => {
   assert.equal(g.delivered, 6)
   assert.equal(g.points, 2500)
   assert.equal(g.mode, 'break')
+  const remaining = g.countdown
+  g.press(' ')
+  advance(g, 3)
+  assert.equal(g.countdown, remaining)
+  g.press(' ')
+  advance(g, 3)
+  assert.equal(g.shift, 2)
 })
 
 test('a collision costs one heart for the pair', () => {

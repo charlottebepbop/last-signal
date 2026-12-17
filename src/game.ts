@@ -165,12 +165,16 @@ export class Game {
     this.effects.push({ x: 195, y, text: `+${reward}`, age: 0, good: true })
   }
 
+  get countdown() {
+    return Math.ceil(2.6 - this.clock)
+  }
+
   update(dt: number) {
     if (!this.active) return
     this.clock += dt
     this.effects = this.effects.filter((e) => (e.age += dt) < 1.15)
     if (this.mode === 'break') {
-      if (this.clock >= 2.6) {
+      if (this.countdown <= 0) {
         this.shift++
         this.beginShift()
       }
