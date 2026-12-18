@@ -54,6 +54,10 @@ The audit records the clean run and separately skips each keypress once, letting
 
 `src/game.ts` is the browser-independent simulation. `src/render.ts` and `src/pixels.ts` draw the game, using the original pixel backgrounds in `src/assets/`. `src/main.ts` handles browser input, sound and timing. No device firmware or flashing steps are included.
 
+## Cardputer
+
+`firmware/` holds a C++ port for the M5Stack Cardputer ADV. It plays the same game on the device's own screen and keys. See [firmware/README.md](firmware/README.md).
+
 ## Licence
 
 Code and art are under the [MIT licence](LICENSE). The fonts, IBM Plex Mono and Press Start 2P, are under the SIL Open Font License. The standalone HTML file includes both licence texts.
