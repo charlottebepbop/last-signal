@@ -2,6 +2,12 @@
 
 A keyboard-only railway dispatcher arcade game for a 240×135 screen. The browser prototype uses a native 240×135 canvas, enlarged with nearest-neighbor scaling. The game and all art and audio run locally, with only the high score and mute preference stored in this browser.
 
+**[Play it in your browser](https://charlottebepbop.github.io/last-signal/)**
+
+![Title screen: a steam engine waits at a red signal at night](docs/title.png)
+
+![Shift 6: two engines, a linked pair of switches and a jam warning](docs/play.png)
+
 ## Play
 
 Press **Space** to start, pause or resume. After game over, **Space** starts a new run at Shift 1 and **R** retries the failed shift if you still have a replay. Route each engine from left to right to the station with its color and symbol. Arrows show where the switches currently lead. The nose of a train commits as it reaches each switch.
@@ -47,3 +53,7 @@ The audit records the clean run and separately skips each keypress once, letting
 `npm run build` type-checks the game and creates a single `dist/index.html` with embedded graphics, fonts, styles and code. You can rename it `Last-Signal.html` and double-click it to play offline. Only the HTML file is needed to play; no server or Node.js installation is required.
 
 `src/game.ts` is the browser-independent simulation. `src/render.ts` and `src/pixels.ts` draw the game, using the original pixel backgrounds in `src/assets/`. `src/main.ts` handles browser input, sound and timing. No device firmware or flashing steps are included.
+
+## Licence
+
+Code and art are under the [MIT licence](LICENSE). The fonts, IBM Plex Mono and Press Start 2P, are under the SIL Open Font License. The standalone HTML file includes both licence texts.
